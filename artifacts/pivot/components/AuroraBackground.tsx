@@ -17,16 +17,16 @@ export function AuroraBackground() {
   useEffect(() => {
     posX.value = withRepeat(
       withSequence(
-        withTiming(10, { duration: 5000, ease: Easing.inOut(Easing.ease) }),
-        withTiming(-10, { duration: 5000, ease: Easing.inOut(Easing.ease) })
+        withTiming(10, { duration: 5000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-10, { duration: 5000, easing: Easing.inOut(Easing.ease) })
       ),
       -1,
       true
     );
     posY.value = withRepeat(
       withSequence(
-        withTiming(10, { duration: 6000, ease: Easing.inOut(Easing.ease) }),
-        withTiming(-10, { duration: 6000, ease: Easing.inOut(Easing.ease) })
+        withTiming(10, { duration: 6000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-10, { duration: 6000, easing: Easing.inOut(Easing.ease) })
       ),
       -1,
       true

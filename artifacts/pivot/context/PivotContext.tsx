@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Suggestion, Goal, SUGGESTIONS, STARTER_GOALS } from "../constants/data";
+import { Suggestion, Goal, STARTER_PICKS, STARTER_GOALS } from "../constants/data";
 import { todayKey, calcStreak, totalPoints, levelFromPoints } from "../lib/calc";
 
 const KEYS = {
@@ -34,6 +34,8 @@ interface PivotContextType {
   logout: () => Promise<void>;
   toggleAction: (actionId: string) => void;
   addAction: (sug: Suggestion) => void;
+  /** Add many suggestions at once, deduping. Returns count actually added. */
+  addActions: (sugs: Suggestion[]) => number;
   removeAction: (id: string) => void;
   addGoal: (goal: Goal) => void;
 }
@@ -54,7 +56,7 @@ export function PivotProvider({ children }: { children: React.ReactNode }) {
         if (u) setUser(JSON.parse(u));
         
         const a = await AsyncStorage.getItem(KEYS.ACTIONS);
-        setActions(a ? JSON.parse(a) : SUGGESTIONS.slice(0, 4));
+        setActions(a ? JSON.parse(a) : STARTER_PICKS.slice(0, 4));
         
         const c = await AsyncStorage.getItem(KEYS.COMPLETIONS);
         setCompletions(c ? JSON.parse(c) : {});
@@ -116,6 +118,23 @@ export function PivotProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const addActions = (sugs: Suggestion[]) => {
+    let added = 0;
+    setActions((prev) => {
+      const existingIds = new Set(prev.map((a) => a.id));
+      const next = [...prev];
+      for (const s of sugs) {
+        if (!existingIds.has(s.id)) {
+          next.push(s);
+          existingIds.add(s.id);
+          added++;
+        }
+      }
+      return next;
+    });
+    return added;
+  };
+
   const removeAction = (id: string) => {
     setActions((prev) => prev.filter((a) => a.id !== id));
   };
@@ -146,6 +165,7 @@ export function PivotProvider({ children }: { children: React.ReactNode }) {
         logout,
         toggleAction,
         addAction,
+        addActions,
         removeAction,
         addGoal,
       }}

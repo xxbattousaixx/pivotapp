@@ -9,7 +9,7 @@ import { usePivot } from "@/context/PivotContext";
 import { PivotLogo } from "@/components/PivotLogo";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
-import { SUGGESTIONS, STARTER_GOALS, CATEGORIES, ICONS } from "@/constants/data";
+import { SUGGESTIONS, STARTER_GOALS, STARTER_PICKS, CATEGORIES, ICONS } from "@/constants/data";
 
 export default function WelcomeScreen() {
   const colors = useColors();
@@ -149,7 +149,7 @@ export default function WelcomeScreen() {
               <Text style={[styles.formSub, { color: colors.mutedForeground }]}>Pick up to 3 starter habits to track today.</Text>
 
               <View style={styles.habitsGrid}>
-                {SUGGESTIONS.slice(0, 6).map(s => {
+                {STARTER_PICKS.map(s => {
                   const selected = selectedHabits.includes(s.id);
                   const IconName = ICONS[s.icon] || "zap";
                   const cat = CATEGORIES[s.category];

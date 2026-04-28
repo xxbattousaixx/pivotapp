@@ -33,12 +33,12 @@ Pivot is an Expo mobile app that helps people turn small daily choices (skipping
   - `app/index.tsx` — entry redirect
   - `app/welcome.tsx` — intro + signup + onboarding (pick 3 starter habits + a goal)
   - `app/(tabs)/index.tsx` — Home (level, streak, today's actions, pivot moment)
-  - `app/(tabs)/habits.tsx` — My Habits + Discover marketplace
+  - `app/(tabs)/habits.tsx` — Discover marketplace + My Habits. Search, sort, category filters with counts, curated bundles ("Morning Pivot", "Money Mindset", "Deep Focus Stack", "Sleep Reset", "Calm Engine"), trending strip, and a category-balanced "Recommended for you" section. Tapping a card opens a `HabitDetailSheet` modal with full description, projected impact, difficulty/time/popularity, tags, and a one-tap add. Bundles open a `BundleDetailSheet` that adds all habits in one go.
   - `app/(tabs)/insights.tsx` — projection chart, breakdowns, goals
   - `app/(tabs)/profile.tsx` — avatar, stats, achievements, logout
   - `app/habit/[id].tsx` — habit detail modal with 30-day heatmap
-- **State**: `context/PivotContext.tsx` owns user, actions, completions, goals; persists every change to AsyncStorage.
+- **State**: `context/PivotContext.tsx` owns user, actions, completions, goals; persists every change to AsyncStorage. Exposes `addAction` (single) and `addActions` (bulk, used by bundles).
 - **Theme**: Dark-only midnight indigo with aurora gradient (teal `#22D3A6` → violet `#885CF6`) and gold spark `#FACC15`. Tokens live in `constants/colors.ts`, accessed via `useColors()`.
-- **Persistence**: AsyncStorage (no backend in v1).
+- **Persistence**: AsyncStorage (no backend in v1). The `Suggestion` type's marketplace fields (difficulty, frequency, popularity, tags, longDesc, proof, etc.) are all optional with helpers in `constants/data.ts` (`getDifficulty`, `getPopularity`, `getMinutes`, `getFrequency`) so older persisted actions keep working.
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
