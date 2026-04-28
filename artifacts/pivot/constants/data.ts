@@ -408,12 +408,12 @@ export const STARTER_GOALS: Goal[] = [
 ];
 
 export const ACHIEVEMENTS = [
-  { id: "a1", title: "First Step", desc: "Complete 1 habit", threshold: 1, icon: "star" },
-  { id: "a2", title: "Consistency", desc: "3 day streak", threshold: 3, icon: "zap" },
-  { id: "a3", title: "Momentum", desc: "7 day streak", threshold: 7, icon: "trending-up" },
-  { id: "a4", title: "Dedication", desc: "30 day streak", threshold: 30, icon: "award" },
-  { id: "a5", title: "Century", desc: "100 habits completed", threshold: 100, icon: "target" },
-  { id: "a6", title: "Mastery", desc: "Reach Level 10", threshold: 10, icon: "crown" },
+  { id: "a1", title: "First Step", desc: "Log your first entry", threshold: 1, icon: "star" },
+  { id: "a2", title: "Week Warrior", desc: "7 day streak", threshold: 7, icon: "zap" },
+  { id: "a5", title: "Centurion", desc: "Earn 100+ points", threshold: 100, icon: "target" },
+  { id: "a3", title: "Goal Setter", desc: "Track 3+ objectives", threshold: 3, icon: "trending-up" },
+  { id: "a4", title: "On Track", desc: "Hit a weekly target", threshold: 1, icon: "award" },
+  { id: "a6", title: "Pivot Pro", desc: "Reach Level 5", threshold: 5, icon: "user" },
 ];
 
 // ----- Helpers ---------------------------------------------------------------

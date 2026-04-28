@@ -34,10 +34,11 @@ Pivot is an Expo mobile app that helps people turn small daily choices (skipping
   - `app/welcome.tsx` — intro + signup + onboarding (pick 3 starter habits + a goal)
   - `app/(tabs)/index.tsx` — Home (level, streak, today's actions, pivot moment)
   - `app/(tabs)/habits.tsx` — Discover marketplace + My Habits. Search, sort, category filters with counts, curated bundles ("Morning Pivot", "Money Mindset", "Deep Focus Stack", "Sleep Reset", "Calm Engine"), trending strip, and a category-balanced "Recommended for you" section. Tapping a card opens a `HabitDetailSheet` modal with full description, projected impact, difficulty/time/popularity, tags, and a one-tap add. Bundles open a `BundleDetailSheet` that adds all habits in one go.
-  - `app/(tabs)/insights.tsx` — projection chart, breakdowns, goals
-  - `app/(tabs)/profile.tsx` — avatar, stats, achievements, logout
+  - `app/(tabs)/insights.tsx` — projection chart, completion stats, category balance, **per-objective area charts with weekly target line** (one chart per life objective the user defined in Profile), long-term goals
+  - `app/(tabs)/profile.tsx` — gradient avatar header, 4 dynamic stats (level, points, streak, active days), **Life Objectives hub** (each objective shows weekly progress, sparkline, and a Log button), real (data-driven) achievements, settings, edit-profile sheet, logout
   - `app/habit/[id].tsx` — habit detail modal with 30-day heatmap
-- **State**: `context/PivotContext.tsx` owns user, actions, completions, goals; persists every change to AsyncStorage. Exposes `addAction` (single) and `addActions` (bulk, used by bundles).
+- **State**: `context/PivotContext.tsx` owns user, actions, completions, goals, **objectives, and entries**; persists every change to AsyncStorage. Exposes `addAction` / `addActions` (bulk, used by bundles), `addObjective` / `removeObjective` / `updateObjective`, `logEntry` / `removeEntry`, and `updateUser`.
+- **Life objectives**: Defined in `constants/objectives.ts` (12 starter templates across wealth/health/mind plus a fully custom builder). Pure helpers in `lib/objectives.ts` (`weeklyTotal`, `latestValue`, `progressToTarget`, `sparklinePoints`, `weeklyChartData`, `streakWeeks`, `deltaOverDays`). Charts and sheets: `Sparkline`, `ObjectiveCard`, `ObjectiveChart`, `ObjectiveDetailSheet`, `LogEntrySheet`, `AddObjectiveSheet`, `EditProfileSheet`, `AvatarGradient`.
 - **Theme**: Dark-only midnight indigo with aurora gradient (teal `#22D3A6` → violet `#885CF6`) and gold spark `#FACC15`. Tokens live in `constants/colors.ts`, accessed via `useColors()`.
 - **Persistence**: AsyncStorage (no backend in v1). The `Suggestion` type's marketplace fields (difficulty, frequency, popularity, tags, longDesc, proof, etc.) are all optional with helpers in `constants/data.ts` (`getDifficulty`, `getPopularity`, `getMinutes`, `getFrequency`) so older persisted actions keep working.
 
