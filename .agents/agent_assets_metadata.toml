@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "ohxMRwKbLet9kuwvR_fl-"
+uri = "file://artifacts/pivot/assets/images/icon.png"
+type = "image"
+title = "App Icon for Pivot"

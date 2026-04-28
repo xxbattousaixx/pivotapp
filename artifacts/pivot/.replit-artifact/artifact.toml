@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Pivot"
+version = "1.0.0"
+id = "artifacts/pivot"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 25319
+
+[services.development]
+run = "pnpm --filter @workspace/pivot run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pivot", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/pivot", "run", "serve" ]
+
+[services.env]
+PORT = "25319"
+BASE_PATH = "/"
