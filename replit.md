@@ -30,9 +30,10 @@ Pivot is an Expo mobile app that helps people turn small daily choices (skipping
 
 - **Path**: `artifacts/pivot/`
 - **Screens** (file-based via Expo Router):
-  - `app/index.tsx` — entry redirect
-  - `app/welcome.tsx` — intro + signup + onboarding (pick 3 starter habits + a goal)
-  - `app/(tabs)/index.tsx` — Home (level, streak, today's actions, pivot moment)
+  - `app/index.tsx` — entry redirect: logged-in → `/(tabs)`, new user → `/splash`
+  - `app/splash.tsx` — 3-second cinematic intro: deep-space #040810 bg, 3D amber logo (rotateY spring entrance + glow pulse SVG ring), 26 golden dust particles (DustParticle sub-components, each with independent useSharedValue), animated PIVOT title + tagline + CTA. Auto-advances to `/welcome` after 3 seconds or on tap.
+  - `app/welcome.tsx` — signup + onboarding (pick 3 starter habits + a goal)
+  - `app/(tabs)/index.tsx` — Home: **Financial Horizon hero** with a custom 5-point SVG area chart (Now → 1yr → 3yr → 5yr → 10yr projections using FV annuity formula at 7% annual return, amber #F59E0B theme), level progress bar, today's habits with ProgressRing, discover CTA. Cowboy Bebop deep-space aesthetic (#040810 background, amber accents throughout).
   - `app/(tabs)/habits.tsx` — Discover marketplace + My Habits. Search, sort, category filters with counts, curated bundles ("Morning Pivot", "Money Mindset", "Deep Focus Stack", "Sleep Reset", "Calm Engine"), trending strip, and a category-balanced "Recommended for you" section. Tapping a card opens a `HabitDetailSheet` modal with full description, projected impact, difficulty/time/popularity, tags, and a one-tap add. Bundles open a `BundleDetailSheet` that adds all habits in one go. **"Find My Habits" button** opens a `HabitFinderSheet` 4-step decision-maker wizard (goals → time → obstacles → difficulty) that scores all 100 habits and surfaces the top 30 as immersive 3D-tilt holographic `ImmersiveHabitCard`s.
   - `app/(tabs)/insights.tsx` — projection chart, completion stats, category balance, **per-objective area charts with weekly target line** (one chart per life objective the user defined in Profile), long-term goals
   - `app/(tabs)/profile.tsx` — gradient avatar header, 4 dynamic stats (level, points, streak, active days), **Life Objectives hub** (each objective shows weekly progress, sparkline, and a Log button), real (data-driven) achievements, settings, edit-profile sheet, logout

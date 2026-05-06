@@ -1,103 +1,280 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, RefreshControl } from "react-native";
+import React, { useCallback, useMemo } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  Platform,
+  RefreshControl,
+  Dimensions,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import Svg, {
+  Path,
+  Circle,
+  Defs,
+  LinearGradient as SvgGrad,
+  Stop,
+  Text as SvgText,
+} from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 import { useColors } from "@/hooks/useColors";
 import { usePivot } from "@/context/PivotContext";
-import { AuroraBackground } from "@/components/AuroraBackground";
-import { ProgressRing } from "@/components/ProgressRing";
 import { ActionRow } from "@/components/ActionRow";
+import { ProgressRing } from "@/components/ProgressRing";
+import { projectSavings } from "@/lib/calc";
+
+const { width: SCREEN_W } = Dimensions.get("window");
+const CHART_W = SCREEN_W - 40;
+const CHART_H = 170;
+const PAD_T = 28;
+const PAD_B = 22;
+const PAD_L = 12;
+const PAD_R = 12;
+const INNER_W = CHART_W - PAD_L - PAD_R;
+const INNER_H = CHART_H - PAD_T - PAD_B;
+
+const HORIZONS = [
+  { years: 0, label: "Now" },
+  { years: 1, label: "1 yr" },
+  { years: 3, label: "3 yr" },
+  { years: 5, label: "5 yr" },
+  { years: 10, label: "10 yr" },
+];
+
+function futureValue(annualSavings: number, years: number): number {
+  if (annualSavings <= 0 || years === 0) return 0;
+  const r = 0.07 / 12;
+  const n = years * 12;
+  return (annualSavings / 12) * ((Math.pow(1 + r, n) - 1) / r);
+}
+
+function formatAmount(v: number): string {
+  if (v === 0) return "$0";
+  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000) return `$${Math.round(v / 1_000)}K`;
+  return `$${Math.round(v)}`;
+}
+
+function ProjectionChart({ data }: { data: { label: string; value: number }[] }) {
+  const maxVal = Math.max(...data.map(d => d.value), 1);
+
+  const pts = data.map((d, i) => ({
+    x: PAD_L + (i / (data.length - 1)) * INNER_W,
+    y: PAD_T + INNER_H - (d.value / maxVal) * INNER_H,
+    label: d.label,
+    value: d.value,
+  }));
+
+  let linePath = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const cx = (pts[i - 1].x + pts[i].x) / 2;
+    linePath += ` C ${cx} ${pts[i - 1].y} ${cx} ${pts[i].y} ${pts[i].x} ${pts[i].y}`;
+  }
+  const areaPath =
+    `${linePath} L ${pts[pts.length - 1].x} ${CHART_H - PAD_B} L ${pts[0].x} ${CHART_H - PAD_B} Z`;
+
+  return (
+    <View style={{ width: CHART_W, height: CHART_H }}>
+      <Svg width={CHART_W} height={CHART_H}>
+        <Defs>
+          <SvgGrad id="amberFill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="#F59E0B" stopOpacity="0.38" />
+            <Stop offset="100%" stopColor="#F59E0B" stopOpacity="0.02" />
+          </SvgGrad>
+        </Defs>
+
+        {[0.25, 0.5, 0.75].map(f => (
+          <Path
+            key={f}
+            d={`M ${PAD_L} ${PAD_T + INNER_H * (1 - f)} L ${CHART_W - PAD_R} ${PAD_T + INNER_H * (1 - f)}`}
+            stroke="rgba(245,158,11,0.12)"
+            strokeWidth="1"
+            strokeDasharray="4,5"
+          />
+        ))}
+
+        <Path d={areaPath} fill="url(#amberFill)" />
+        <Path
+          d={linePath}
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {pts.map((pt, i) => (
+          <React.Fragment key={i}>
+            <SvgText
+              x={pt.x}
+              y={pt.y - 10}
+              textAnchor="middle"
+              fill="#FBBF24"
+              fontSize="11"
+              fontWeight="600"
+            >
+              {formatAmount(pt.value)}
+            </SvgText>
+            <Circle cx={pt.x} cy={pt.y} r={8} fill="rgba(245,158,11,0.15)" />
+            <Circle
+              cx={pt.x}
+              cy={pt.y}
+              r={4.5}
+              fill="#040810"
+              stroke="#F59E0B"
+              strokeWidth="2.5"
+            />
+            <SvgText
+              x={pt.x}
+              y={CHART_H - 5}
+              textAnchor="middle"
+              fill="rgba(244,245,251,0.45)"
+              fontSize="10.5"
+            >
+              {pt.label}
+            </SvgText>
+          </React.Fragment>
+        ))}
+      </Svg>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, levelInfo, points, streak, actions, todayDone, toggleAction, completions } = usePivot();
-  
-  const [refreshing, setRefreshing] = React.useState(false);
+  const {
+    user, levelInfo, points, streak,
+    actions, todayDone, toggleAction, completions,
+  } = usePivot();
 
-  const onRefresh = React.useCallback(() => {
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = useCallback(() => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    setTimeout(() => setRefreshing(false), 800);
   }, []);
+
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+  const { projectionData, isPotential, tenYearValue } = useMemo(() => {
+    const annual1 = projectSavings(completions, actions, 1);
+    const hasSavings = annual1 > 0;
+    const baseAnnual = hasSavings ? annual1 : 50 * 12;
+    const data = HORIZONS.map(h => ({
+      label: h.label,
+      value: Math.round(futureValue(baseAnnual, h.years)),
+    }));
+    return {
+      projectionData: data,
+      isPotential: !hasSavings,
+      tenYearValue: data[4]?.value ?? 0,
+    };
+  }, [completions, actions]);
 
   const completedToday = todayDone.length;
   const totalToday = actions.length;
   const dayProgress = totalToday ? (completedToday / totalToday) * 100 : 0;
-
-  // Simple mock pivot moment based on wealth category completion
-  const wealthCompleted = Object.values(completions).flat().filter(id => {
-    const a = actions.find(x => x.id === id);
-    return a && a.category === "wealth";
-  }).length;
-  
-  const pivotMomentText = wealthCompleted > 0 
-    ? `You've made ${wealthCompleted} wealth choices recently. Keep compounding!`
-    : "Small choices today lead to big changes tomorrow.";
+  const levelPct = (levelInfo.progress / levelInfo.needed) * 100;
 
   return (
-    <ScrollView 
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingTop: Math.max(insets.top, 24) + (Platform.OS === 'web' ? 40 : 0), paddingBottom: 100 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{
+        paddingTop: Math.max(insets.top, 24) + (Platform.OS === "web" ? 40 : 0),
+        paddingBottom: 100,
+      }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F59E0B" />
+      }
     >
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={[styles.greeting, { color: colors.textMuted }]}>Good morning,</Text>
-          <Text style={[styles.name, { color: colors.foreground }]}>{user?.name?.split(" ")[0] || "There"}</Text>
+          <Text style={styles.greeting}>{greeting},</Text>
+          <Text style={styles.name}>{user?.name?.split(" ")[0] || "Traveler"}</Text>
         </View>
-        <View style={[styles.streakPill, { backgroundColor: colors.surfaceStrong }]}>
-          <Feather name="zap" size={14} color={colors.gold} />
-          <Text style={[styles.streakText, { color: colors.foreground }]}>{streak}</Text>
-        </View>
+        <Pressable style={styles.streakPill}>
+          <Feather name="zap" size={13} color="#FACC15" />
+          <Text style={styles.streakText}>{streak}d streak</Text>
+        </Pressable>
       </View>
 
-      {/* Hero Card */}
-      <View style={[styles.heroCard, { backgroundColor: colors.inkElevated, overflow: 'hidden' }]}>
-        <AuroraBackground />
-        <View style={styles.heroContent}>
-          <View style={styles.heroRow}>
-            <View>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>Your future self</Text>
-              <Text style={[styles.heroLevel, { color: colors.foreground }]}>Level {levelInfo.level}</Text>
-            </View>
-            <View style={styles.pointsPill}>
-              <Feather name="star" size={14} color={colors.gold} />
-              <Text style={[styles.pointsText, { color: colors.foreground }]}>{points.toLocaleString()} pts</Text>
-            </View>
-          </View>
-          
-          <View style={styles.progressContainer}>
-            <View style={[styles.progressTrack, { backgroundColor: colors.surfaceStrong }]}>
-              <View style={[styles.progressFill, { backgroundColor: colors.teal, width: `${(levelInfo.progress / levelInfo.needed) * 100}%` }]} />
-            </View>
-            <Text style={[styles.progressText, { color: colors.textMuted }]}>
-              {levelInfo.progress} / {levelInfo.needed} to Level {levelInfo.level + 1}
+      {/* Projection Hero */}
+      <Animated.View entering={FadeInDown.duration(600)} style={styles.heroCard}>
+        <LinearGradient
+          colors={["rgba(245,158,11,0.1)", "rgba(4,8,16,0)"]}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0.2, y: 1 }}
+        />
+        <View style={styles.heroTop}>
+          <View>
+            <Text style={styles.heroEyebrow}>FINANCIAL HORIZON</Text>
+            <Text style={styles.heroTitle}>
+              {isPotential ? "Your potential" : "At your pace"}
             </Text>
+            {isPotential && (
+              <Text style={styles.potentialNote}>Add wealth habits to personalise</Text>
+            )}
+          </View>
+          <View style={styles.levelBadge}>
+            <Text style={styles.levelBadgeText}>Lv.{levelInfo.level}</Text>
           </View>
         </View>
-      </View>
 
-      {/* Pivot Moment */}
-      <View style={[styles.pivotMomentCard, { backgroundColor: colors.surface }]}>
-        <Feather name="info" size={18} color={colors.teal} style={{ marginTop: 2 }} />
-        <Text style={[styles.pivotMomentText, { color: colors.foreground }]}>{pivotMomentText}</Text>
-      </View>
+        <ProjectionChart data={projectionData} />
 
-      {/* Today Section */}
-      <View style={styles.todaySection}>
+        <View style={styles.heroFooter}>
+          <View>
+            <Text style={styles.heroFooterLabel}>10-year projection</Text>
+            <Text style={styles.heroFooterValue}>{formatAmount(tenYearValue)}</Text>
+          </View>
+          <View style={styles.projBadge}>
+            <Feather name="trending-up" size={12} color="#F59E0B" />
+            <Text style={styles.projBadgeText}>7% avg. return</Text>
+          </View>
+        </View>
+      </Animated.View>
+
+      {/* Level progress */}
+      <Animated.View entering={FadeInDown.delay(100).duration(500)} style={[styles.levelCard, { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface }]}>
+        <View style={styles.levelRow}>
+          <Text style={[styles.levelLabel, { color: colors.textMuted }]}>
+            Level {levelInfo.level} · {points.toLocaleString()} pts
+          </Text>
+          <Text style={[styles.levelLabel, { color: colors.textFaint }]}>
+            {levelInfo.progress}/{levelInfo.needed} to next
+          </Text>
+        </View>
+        <View style={[styles.levelTrack, { backgroundColor: colors.surfaceStrong }]}>
+          <View
+            style={[styles.levelFill, { width: `${levelPct}%`, backgroundColor: colors.teal }]}
+          />
+        </View>
+      </Animated.View>
+
+      {/* Today's Habits */}
+      <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.todaySection}>
         <View style={styles.todayHeader}>
           <View>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Today</Text>
             <Text style={[styles.sectionSub, { color: colors.textMuted }]}>
-              {completedToday} of {totalToday} actions complete
+              {completedToday} of {totalToday} complete
             </Text>
           </View>
           <View style={styles.ringContainer}>
             <ProgressRing progress={dayProgress} size={50} strokeWidth={4} />
             <View style={styles.ringTextContainer}>
-              <Text style={[styles.ringText, { color: colors.foreground }]}>{Math.round(dayProgress)}%</Text>
+              <Text style={[styles.ringText, { color: colors.foreground }]}>
+                {Math.round(dayProgress)}%
+              </Text>
             </View>
           </View>
         </View>
@@ -105,13 +282,24 @@ export default function HomeScreen() {
         <View style={styles.actionsList}>
           {actions.length === 0 ? (
             <View style={[styles.emptyState, { backgroundColor: colors.surface }]}>
-              <Text style={{ color: colors.textMuted, marginBottom: 12 }}>No habits yet. Browse suggestions →</Text>
-              <Pressable onPress={() => router.push("/(tabs)/habits")} style={[styles.addBtn, { backgroundColor: colors.surfaceStrong }]}>
-                <Text style={{ color: colors.foreground, fontWeight: "500" }}>Add habits</Text>
+              <Text style={{ color: colors.textMuted, marginBottom: 14, textAlign: "center" }}>
+                No habits yet. Start building your future.
+              </Text>
+              <Pressable
+                onPress={() => router.push("/(tabs)/habits")}
+                style={styles.addBtn}
+              >
+                <LinearGradient
+                  colors={["#F59E0B", "#D97706"]}
+                  style={StyleSheet.absoluteFill}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                />
+                <Text style={styles.addBtnText}>Browse Habits</Text>
               </Pressable>
             </View>
           ) : (
-            actions.map((a, i) => (
+            actions.map(a => (
               <ActionRow
                 key={a.id}
                 action={a}
@@ -121,20 +309,28 @@ export default function HomeScreen() {
             ))
           )}
         </View>
-      </View>
+      </Animated.View>
 
-      {/* Suggestion Card */}
-      <Pressable onPress={() => router.push("/(tabs)/habits")} style={[styles.suggestCard, { backgroundColor: colors.surface }]}>
-        <View style={[styles.suggestIcon, { backgroundColor: colors.surfaceStrong }]}>
-          <Feather name="compass" size={18} color={colors.teal} />
-        </View>
-        <View style={styles.suggestText}>
-          <Text style={[styles.suggestTitle, { color: colors.foreground }]}>Discover more habits</Text>
-          <Text style={[styles.suggestSub, { color: colors.textMuted }]}>12+ powerful suggestions ready to add</Text>
-        </View>
-        <Feather name="chevron-right" size={20} color={colors.textMuted} />
-      </Pressable>
-
+      {/* Discover card */}
+      <Animated.View entering={FadeInDown.delay(300).duration(500)}>
+        <Pressable
+          onPress={() => router.push("/(tabs)/habits")}
+          style={[styles.discoverCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+        >
+          <View style={[styles.discoverIcon, { backgroundColor: "rgba(34,211,166,0.1)" }]}>
+            <Feather name="compass" size={18} color={colors.teal} />
+          </View>
+          <View style={styles.discoverText}>
+            <Text style={[styles.discoverTitle, { color: colors.foreground }]}>
+              Discover more habits
+            </Text>
+            <Text style={[styles.discoverSub, { color: colors.textMuted }]}>
+              100 powerful habits ready to add
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={20} color={colors.textFaint} />
+        </Pressable>
+      </Animated.View>
     </ScrollView>
   );
 }
@@ -142,97 +338,147 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#040810",
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   greeting: {
-    fontSize: 15,
-    marginBottom: 4,
+    fontSize: 14,
+    color: "rgba(244,245,251,0.45)",
+    marginBottom: 3,
+    letterSpacing: 0.3,
   },
   name: {
     fontSize: 28,
-    fontWeight: "700",
+    fontWeight: "800",
+    color: "#F4F5FB",
+    letterSpacing: -0.5,
   },
   streakPill: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
-    gap: 6,
+    backgroundColor: "rgba(250,204,21,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(250,204,21,0.28)",
+    gap: 5,
   },
   streakText: {
-    fontWeight: "600",
-    fontSize: 15,
+    fontWeight: "700",
+    fontSize: 13,
+    color: "#FACC15",
   },
   heroCard: {
     marginHorizontal: 20,
     borderRadius: 24,
-    minHeight: 180,
-    marginBottom: 20,
+    padding: 20,
+    paddingBottom: 16,
+    marginBottom: 16,
+    backgroundColor: "#0A0E1C",
+    borderWidth: 1,
+    borderColor: "rgba(245,158,11,0.2)",
+    overflow: "hidden",
   },
-  heroContent: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "space-between",
-  },
-  heroRow: {
+  heroTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+    marginBottom: 16,
   },
-  heroLabel: {
-    fontSize: 14,
-    fontWeight: "500",
+  heroEyebrow: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#F59E0B",
+    letterSpacing: 2,
     marginBottom: 4,
   },
-  heroLevel: {
-    fontSize: 32,
+  heroTitle: {
+    fontSize: 22,
     fontWeight: "800",
+    color: "#F4F5FB",
   },
-  pointsPill: {
+  potentialNote: {
+    fontSize: 12,
+    color: "rgba(244,245,251,0.4)",
+    marginTop: 2,
+    fontStyle: "italic",
+  },
+  levelBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: "rgba(245,158,11,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(245,158,11,0.3)",
+  },
+  levelBadgeText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#F59E0B",
+  },
+  heroFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(245,158,11,0.12)",
+  },
+  heroFooterLabel: {
+    fontSize: 12,
+    color: "rgba(244,245,251,0.4)",
+    marginBottom: 2,
+  },
+  heroFooterValue: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#FBBF24",
+  },
+  projBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    backgroundColor: "rgba(245,158,11,0.08)",
   },
-  pointsText: {
+  projBadgeText: {
+    fontSize: 11,
+    color: "#F59E0B",
     fontWeight: "600",
-    fontSize: 14,
   },
-  progressContainer: {
-    marginTop: 32,
+  levelCard: {
+    marginHorizontal: 20,
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 28,
   },
-  progressTrack: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
+  levelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 8,
   },
-  progressFill: {
+  levelLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  levelTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  levelFill: {
     height: "100%",
-    borderRadius: 4,
-  },
-  progressText: {
-    fontSize: 13,
-  },
-  pivotMomentCard: {
-    marginHorizontal: 20,
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 32,
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "flex-start",
-  },
-  pivotMomentText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+    borderRadius: 3,
   },
   todaySection: {
     paddingHorizontal: 20,
@@ -242,15 +488,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 16,
   },
   sectionTitle: {
     fontSize: 22,
     fontWeight: "700",
-    marginBottom: 4,
+    marginBottom: 3,
   },
   sectionSub: {
-    fontSize: 15,
+    fontSize: 14,
   },
   ringContainer: {
     width: 50,
@@ -271,16 +517,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyState: {
-    padding: 24,
+    padding: 28,
     borderRadius: 16,
     alignItems: "center",
   },
   addBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
+    height: 44,
+    paddingHorizontal: 24,
+    borderRadius: 22,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  suggestCard: {
+  addBtnText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#040810",
+  },
+  discoverCard: {
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: 20,
@@ -288,23 +542,23 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     marginBottom: 40,
   },
-  suggestIcon: {
+  discoverIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 16,
+    marginRight: 14,
   },
-  suggestText: {
+  discoverText: {
     flex: 1,
   },
-  suggestTitle: {
-    fontSize: 16,
+  discoverTitle: {
+    fontSize: 15,
     fontWeight: "600",
     marginBottom: 2,
   },
-  suggestSub: {
+  discoverSub: {
     fontSize: 13,
   },
 });
