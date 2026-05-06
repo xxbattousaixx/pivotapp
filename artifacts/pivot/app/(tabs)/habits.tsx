@@ -38,6 +38,8 @@ import { HabitMarketCard } from "@/components/HabitMarketCard";
 import { BundleCard } from "@/components/BundleCard";
 import { HabitDetailSheet } from "@/components/HabitDetailSheet";
 import { BundleDetailSheet } from "@/components/BundleDetailSheet";
+import { HabitFinderSheet } from "@/components/HabitFinderSheet";
+import { ImmersiveHabitCard } from "@/components/ImmersiveHabitCard";
 
 type Tab = "mine" | "discover";
 type Filter = "all" | Category;
@@ -58,6 +60,10 @@ export default function HabitsScreen() {
   const [habitSheetVisible, setHabitSheetVisible] = useState(false);
   const [activeBundle, setActiveBundle] = useState<Bundle | null>(null);
   const [bundleSheetVisible, setBundleSheetVisible] = useState(false);
+  
+  // Finder state
+  const [finderVisible, setFinderVisible] = useState(false);
+  const [matchedHabits, setMatchedHabits] = useState<Suggestion[] | null>(null);
 
   const ownedIds = useMemo(() => new Set(actions.map((a) => a.id)), [actions]);
 
@@ -246,8 +252,58 @@ export default function HabitsScreen() {
             ) : null}
           </View>
 
+          {/* AI Finder Button */}
+          {!query && !matchedHabits && (
+            <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
+              <Pressable
+                onPress={() => setFinderVisible(true)}
+                style={({ pressed }) => [
+                  styles.finderBtn,
+                  { backgroundColor: "#070D1E", borderColor: "#F59E0B" },
+                  pressed && { opacity: 0.8 }
+                ]}
+              >
+                <View style={styles.finderBtnInner}>
+                  <Feather name="compass" size={20} color="#FBBF24" />
+                  <Text style={styles.finderBtnText}>Find My Habits · AI Match</Text>
+                </View>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Matched Results */}
+          {!query && matchedHabits && (
+            <View style={{ paddingHorizontal: 16, marginBottom: 32 }}>
+              <View style={styles.matchedHeader}>
+                <View style={styles.matchedTitleWrap}>
+                  <Feather name="zap" size={18} color="#FBBF24" />
+                  <Text style={[styles.matchedTitle, { color: colors.foreground }]}>Matched for you</Text>
+                  <View style={styles.matchedBadge}>
+                    <Text style={styles.matchedBadgeText}>{matchedHabits.length} matches</Text>
+                  </View>
+                </View>
+                <Pressable onPress={() => setMatchedHabits(null)} hitSlop={15} style={styles.matchedClose}>
+                  <Feather name="x" size={20} color={colors.textMuted} />
+                </Pressable>
+              </View>
+              
+              <View style={{ gap: 12 }}>
+                {matchedHabits.map((h, i) => (
+                  <ImmersiveHabitCard
+                    key={h.id}
+                    habit={h}
+                    added={ownedIds.has(h.id)}
+                    onAdd={() => addAction(h)}
+                    onPreview={() => openHabit(h)}
+                    index={i}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
+
           {/* Bundles row — the editorial layer */}
-          {!query ? (
+          {!query && !matchedHabits ? (
             <>
               <SectionHeader
                 title="Curated bundles"
@@ -450,6 +506,11 @@ export default function HabitsScreen() {
       )}
 
       {/* Sheets */}
+      <HabitFinderSheet
+        visible={finderVisible}
+        onClose={() => setFinderVisible(false)}
+        onResults={(results) => setMatchedHabits(results)}
+      />
       <HabitDetailSheet
         habit={activeHabit}
         added={activeHabit ? ownedIds.has(activeHabit.id) : false}
@@ -1024,5 +1085,55 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 36,
     paddingHorizontal: 24,
+  },
+  finderBtn: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+  },
+  finderBtnInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  finderBtnText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  matchedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  matchedTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  matchedTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  matchedBadge: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  matchedBadgeText: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  matchedClose: {
+    padding: 4,
   },
 });
