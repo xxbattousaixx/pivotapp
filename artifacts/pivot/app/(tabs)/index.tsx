@@ -244,18 +244,21 @@ export default function HomeScreen() {
       </Animated.View>
 
       {/* Level progress */}
-      <Animated.View entering={FadeInDown.delay(100).duration(500)} style={[styles.levelCard, { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface }]}>
+      <Animated.View entering={FadeInDown.delay(100).duration(500)} style={[styles.levelCard, { borderColor: "rgba(245,158,11,0.18)", borderWidth: 1, backgroundColor: "#0A0E1C" }]}>
         <View style={styles.levelRow}>
-          <Text style={[styles.levelLabel, { color: colors.textMuted }]}>
-            Level {levelInfo.level} · {points.toLocaleString()} pts
+          <Text style={[styles.levelLabel, { color: "rgba(244,245,251,0.5)" }]}>
+            <Text style={{ color: "#F59E0B", fontWeight: "700" }}>Lv.{levelInfo.level}</Text>{"  "}·{"  "}{points.toLocaleString()} pts
           </Text>
-          <Text style={[styles.levelLabel, { color: colors.textFaint }]}>
+          <Text style={[styles.levelLabel, { color: "rgba(244,245,251,0.3)" }]}>
             {levelInfo.progress}/{levelInfo.needed} to next
           </Text>
         </View>
-        <View style={[styles.levelTrack, { backgroundColor: colors.surfaceStrong }]}>
-          <View
-            style={[styles.levelFill, { width: `${levelPct}%`, backgroundColor: colors.teal }]}
+        <View style={[styles.levelTrack, { backgroundColor: "rgba(255,255,255,0.06)" }]}>
+          <LinearGradient
+            colors={["#FBBF24", "#F59E0B"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.levelFill, { width: `${Math.max(levelPct, 3)}%` }]}
           />
         </View>
       </Animated.View>
@@ -264,7 +267,10 @@ export default function HomeScreen() {
       <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.todaySection}>
         <View style={styles.todayHeader}>
           <View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Today</Text>
+            <Text style={styles.todayEyebrow}>TODAY</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              {completedToday === totalToday && totalToday > 0 ? "All done! 🔥" : "Your habits"}
+            </Text>
             <Text style={[styles.sectionSub, { color: colors.textMuted }]}>
               {completedToday} of {totalToday} complete
             </Text>
@@ -317,8 +323,8 @@ export default function HomeScreen() {
           onPress={() => router.push("/(tabs)/habits")}
           style={[styles.discoverCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
         >
-          <View style={[styles.discoverIcon, { backgroundColor: "rgba(34,211,166,0.1)" }]}>
-            <Feather name="compass" size={18} color={colors.teal} />
+          <View style={[styles.discoverIcon, { backgroundColor: "rgba(245,158,11,0.12)" }]}>
+            <Feather name="compass" size={18} color="#F59E0B" />
           </View>
           <View style={styles.discoverText}>
             <Text style={[styles.discoverTitle, { color: colors.foreground }]}>
@@ -348,16 +354,18 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   greeting: {
-    fontSize: 14,
-    color: "rgba(244,245,251,0.45)",
-    marginBottom: 3,
-    letterSpacing: 0.3,
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#F59E0B",
+    marginBottom: 4,
+    letterSpacing: 2,
+    textTransform: "uppercase",
   },
   name: {
-    fontSize: 28,
-    fontWeight: "800",
+    fontSize: 34,
+    fontWeight: "900",
     color: "#F4F5FB",
-    letterSpacing: -0.5,
+    letterSpacing: -1,
   },
   streakPill: {
     flexDirection: "row",
@@ -490,10 +498,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
+  todayEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 2.5,
+    color: "#F59E0B",
+    marginBottom: 3,
+  },
   sectionTitle: {
     fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 3,
+    fontWeight: "800",
+    marginBottom: 2,
+    letterSpacing: -0.2,
   },
   sectionSub: {
     fontSize: 14,

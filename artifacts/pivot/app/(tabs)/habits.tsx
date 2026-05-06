@@ -697,7 +697,7 @@ function SectionHeader({
     <View style={styles.sectionHeader}>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {icon && <Feather name={icon === "sparkles" ? "star" : icon} size={13} color={colors.teal} />}
+          {icon && <Feather name={icon === "sparkles" ? "star" : icon} size={13} color="#F59E0B" />}
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
             {title}
           </Text>

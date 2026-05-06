@@ -29,15 +29,16 @@ interface Props {
   added: boolean;
   onAdd: () => void;
   onPreview: () => void;
-  /** Stagger entrance index — used for cascade animation. */
   index?: number;
 }
 
-/**
- * Marketplace card for a single habit. The whole card opens the detail
- * sheet; the round button on top adds the habit directly.
- */
-export function HabitMarketCard({ habit, added, onAdd, onPreview, index = 0 }: Props) {
+export function HabitMarketCard({
+  habit,
+  added,
+  onAdd,
+  onPreview,
+  index = 0,
+}: Props) {
   const colors = useColors();
   const cat = CATEGORIES[habit.category];
   const IconName = ICONS[habit.icon] || "zap";
@@ -46,28 +47,25 @@ export function HabitMarketCard({ habit, added, onAdd, onPreview, index = 0 }: P
   const popularity = getPopularity(habit);
   const frequency = getFrequency(habit);
 
-  // Press scale
   const press = useSharedValue(1);
-  // Add-button celebration scale
   const addScale = useSharedValue(1);
-  // Mount/cascade entrance
   const enter = useSharedValue(0);
 
   useEffect(() => {
     enter.value = withTiming(1, {
-      duration: 360,
+      duration: 400,
       easing: Easing.out(Easing.cubic),
     });
   }, []);
 
-  // When `added` flips to true, do a satisfying pulse.
   const wasAdded = React.useRef(added);
   useEffect(() => {
     if (added && !wasAdded.current) {
       addScale.value = withSequence(
-        withSpring(1.25, { damping: 6, stiffness: 200 }),
-        withSpring(1, { damping: 10, stiffness: 200 })
+        withSpring(1.35, { damping: 5, stiffness: 240 }),
+        withSpring(1, { damping: 11, stiffness: 220 }),
       );
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     wasAdded.current = added;
   }, [added]);
@@ -75,9 +73,7 @@ export function HabitMarketCard({ habit, added, onAdd, onPreview, index = 0 }: P
   const cardStyle = useAnimatedStyle(() => ({
     transform: [
       { scale: press.value },
-      {
-        translateY: interpolate(enter.value, [0, 1], [16, 0]),
-      },
+      { translateY: interpolate(enter.value, [0, 1], [20, 0]) },
     ],
     opacity: enter.value,
   }));
@@ -86,142 +82,174 @@ export function HabitMarketCard({ habit, added, onAdd, onPreview, index = 0 }: P
     transform: [{ scale: addScale.value }],
   }));
 
-  const onPressIn = () => {
-    press.value = withSpring(0.97, { damping: 15, stiffness: 300 });
-  };
-  const onPressOut = () => {
-    press.value = withSpring(1, { damping: 15, stiffness: 300 });
-  };
+  const onPressIn = () =>
+    (press.value = withSpring(0.965, { damping: 15, stiffness: 350 }));
+  const onPressOut = () =>
+    (press.value = withSpring(1, { damping: 13, stiffness: 280 }));
 
   const handleAdd = (e: any) => {
     if (e?.stopPropagation) e.stopPropagation();
     if (added) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onAdd();
   };
 
   const trending = !!habit.trending;
 
   return (
-    <Animated.View style={[cardStyle, styles.shadow]}>
-      <Pressable
-        onPress={onPreview}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        style={[styles.card, { backgroundColor: colors.inkElevated, borderColor: colors.border }]}
+    <Animated.View style={[cardStyle, styles.outer]}>
+      {/* Gradient border wrapper when added */}
+      <LinearGradient
+        colors={
+          added
+            ? [cat.color + "90", cat.color + "20", "#0A0E1C55"]
+            : ["#1A2040", "#12182E"]
+        }
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.borderGradient}
       >
-        {/* Category accent bar at the top */}
-        <LinearGradient
-          colors={[cat.color, "transparent"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={styles.accentBar}
-          pointerEvents="none"
-        />
+        <Pressable
+          onPress={onPreview}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
+          style={[styles.card, { backgroundColor: "#080D1B" }]}
+        >
+          {/* Top ambient glow */}
+          <LinearGradient
+            colors={[cat.color + "28", "transparent"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={styles.topGlow}
+            pointerEvents="none"
+          />
 
-        <View style={styles.headerRow}>
-          <View style={[styles.iconWrap, { backgroundColor: cat.glow }]}>
-            <Feather name={IconName as any} size={18} color={cat.color} />
-          </View>
-          <Animated.View style={addBtnStyle}>
-            <Pressable
-              onPress={handleAdd}
-              hitSlop={10}
+          {/* Header row */}
+          <View style={styles.headerRow}>
+            {/* Icon */}
+            <View
               style={[
-                styles.addBtn,
-                added
-                  ? { backgroundColor: colors.surfaceStrong, borderColor: colors.teal }
-                  : { backgroundColor: colors.teal, borderColor: colors.teal },
+                styles.iconWrap,
+                {
+                  backgroundColor: cat.glow,
+                  shadowColor: cat.color,
+                },
               ]}
             >
-              <Feather
-                name={added ? "check" : "plus"}
-                size={16}
-                color={added ? colors.teal : colors.ink}
-              />
-            </Pressable>
-          </Animated.View>
-        </View>
+              <Feather name={IconName as any} size={20} color={cat.color} />
+            </View>
 
-        <Text
-          style={[styles.title, { color: colors.foreground }]}
-          numberOfLines={2}
-        >
-          {habit.title}
-        </Text>
+            {/* Category label */}
+            <View style={[styles.catBadge, { borderColor: cat.color + "40" }]}>
+              <Text style={[styles.catText, { color: cat.color }]}>
+                {cat.label}
+              </Text>
+            </View>
 
-        {habit.proof ? (
-          <Text style={[styles.proof, { color: cat.color }]} numberOfLines={1}>
-            {habit.proof}
-          </Text>
-        ) : (
-          <Text style={[styles.desc, { color: colors.textMuted }]} numberOfLines={2}>
-            {habit.desc}
-          </Text>
-        )}
-
-        <View style={styles.metaRow}>
-          {/* Difficulty pill */}
-          <View style={[styles.metaPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <DifficultyDots level={difficulty} colors={colors} />
-            <Text style={[styles.metaText, { color: colors.foreground }]}>
-              {DIFFICULTY_LABEL[difficulty]}
-            </Text>
+            {/* Add button */}
+            <Animated.View style={addBtnStyle}>
+              <Pressable
+                onPress={handleAdd}
+                hitSlop={10}
+                style={[
+                  styles.addBtn,
+                  added
+                    ? {
+                        backgroundColor: "rgba(34,197,94,0.12)",
+                        borderColor: "#22C55E",
+                        shadowColor: "#22C55E",
+                        shadowOpacity: 0.4,
+                        shadowRadius: 8,
+                        shadowOffset: { width: 0, height: 0 },
+                      }
+                    : {
+                        backgroundColor: cat.color,
+                        borderColor: cat.color,
+                      },
+                ]}
+              >
+                <Feather
+                  name={added ? "check" : "plus"}
+                  size={15}
+                  color={added ? "#22C55E" : "#040810"}
+                />
+              </Pressable>
+            </Animated.View>
           </View>
 
-          {/* Time pill */}
-          {minutes > 0 ? (
-            <View style={[styles.metaPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Feather name="clock" size={11} color={colors.textMuted} />
-              <Text style={[styles.metaText, { color: colors.foreground }]}>{minutes}m</Text>
-            </View>
-          ) : null}
-        </View>
+          {/* Title */}
+          <Text style={styles.title} numberOfLines={2}>
+            {habit.title}
+          </Text>
 
-        <View style={styles.footerRow}>
-          <View style={styles.pointsWrap}>
-            <Feather name="star" size={11} color={colors.gold} />
-            <Text style={[styles.pointsText, { color: colors.foreground }]}>+{habit.points}</Text>
-            <Text style={[styles.pointsLabel, { color: colors.textMuted }]}>
-              {frequency === "weekly" ? " /week" : " /day"}
+          {/* Proof / desc */}
+          {habit.proof ? (
+            <Text
+              style={[styles.proof, { color: cat.color }]}
+              numberOfLines={2}
+            >
+              {habit.proof}
             </Text>
+          ) : (
+            <Text style={styles.desc} numberOfLines={2}>
+              {habit.desc}
+            </Text>
+          )}
+
+          {/* Meta pills */}
+          <View style={styles.metaRow}>
+            <View style={[styles.pill, { borderColor: colors.borderStrong }]}>
+              <DifficultyDots level={difficulty} color={cat.color} />
+              <Text style={styles.pillText}>{DIFFICULTY_LABEL[difficulty]}</Text>
+            </View>
+            {minutes > 0 && (
+              <View style={[styles.pill, { borderColor: colors.borderStrong }]}>
+                <Feather name="clock" size={10} color={colors.textMuted} />
+                <Text style={styles.pillText}>{minutes}m</Text>
+              </View>
+            )}
           </View>
 
-          {trending ? (
-            <View style={[styles.trendBadge, { backgroundColor: "rgba(251, 113, 133, 0.15)" }]}>
-              <Feather name="trending-up" size={10} color={colors.rose} />
-              <Text style={[styles.trendText, { color: colors.rose }]}>Trending</Text>
+          {/* Footer */}
+          <View style={styles.footerRow}>
+            <View style={styles.pointsRow}>
+              <Text style={styles.pointsAmt}>+{habit.points}</Text>
+              <Text style={styles.pointsUnit}>
+                {frequency === "weekly" ? "pts/wk" : "pts/day"}
+              </Text>
             </View>
-          ) : popularity >= 80 ? (
-            <View style={[styles.trendBadge, { backgroundColor: colors.surface }]}>
-              <Feather name="users" size={10} color={colors.textMuted} />
-              <Text style={[styles.trendText, { color: colors.textMuted }]}>{popularity}%</Text>
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
+
+            {trending ? (
+              <View style={styles.trendBadge}>
+                <Feather name="trending-up" size={9} color={colors.rose} />
+                <Text style={[styles.trendText, { color: colors.rose }]}>
+                  Trending
+                </Text>
+              </View>
+            ) : popularity >= 80 ? (
+              <View style={styles.popBadge}>
+                <Text style={styles.popText}>{popularity}%</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      </LinearGradient>
     </Animated.View>
   );
 }
 
-function DifficultyDots({
-  level,
-  colors,
-}: {
-  level: "easy" | "medium" | "hard";
-  colors: ReturnType<typeof useColors>;
-}) {
+function DifficultyDots({ level, color }: { level: "easy" | "medium" | "hard"; color: string }) {
   const filled = level === "easy" ? 1 : level === "medium" ? 2 : 3;
   return (
-    <View style={{ flexDirection: "row", gap: 2 }}>
-      {[0, 1, 2].map((i) => (
+    <View style={{ flexDirection: "row", gap: 3 }}>
+      {[0, 1, 2].map(i => (
         <View
           key={i}
           style={{
-            width: 4,
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: i < filled ? colors.teal : colors.borderStrong,
+            width: 5,
+            height: 5,
+            borderRadius: 2.5,
+            backgroundColor:
+              i < filled ? color : "rgba(255,255,255,0.12)",
           }}
         />
       ))}
@@ -230,38 +258,57 @@ function DifficultyDots({
 }
 
 const styles = StyleSheet.create({
-  shadow: {
+  outer: {
     width: "48%",
-    marginBottom: 12,
+    marginBottom: 14,
+  },
+  borderGradient: {
+    borderRadius: 20,
+    padding: 1.5,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: 18.5,
     padding: 14,
-    paddingTop: 16,
-    borderWidth: 1,
+    paddingTop: 14,
     overflow: "hidden",
-    minHeight: 200,
+    minHeight: 210,
   },
-  accentBar: {
+  topGlow: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 3,
-    opacity: 0.7,
+    height: 52,
   },
   headerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
+    gap: 6,
   },
   iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+    shadowOpacity: 0.55,
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  catBadge: {
+    flex: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  catText: {
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   addBtn: {
     width: 30,
@@ -272,31 +319,34 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   title: {
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 14.5,
+    fontWeight: "800",
     lineHeight: 19,
-    marginBottom: 4,
+    marginBottom: 6,
     letterSpacing: -0.2,
+    color: "#F4F5FB",
   },
   desc: {
-    fontSize: 12,
+    fontSize: 11.5,
     lineHeight: 16,
     marginBottom: 10,
+    color: "rgba(244,245,251,0.5)",
   },
   proof: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: "700",
     marginBottom: 10,
     letterSpacing: 0.1,
+    lineHeight: 16,
   },
   metaRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 5,
     marginBottom: 12,
     marginTop: "auto",
   },
-  metaPill: {
+  pill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -304,27 +354,32 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
+    backgroundColor: "rgba(255,255,255,0.04)",
   },
-  metaText: {
+  pillText: {
     fontSize: 10,
     fontWeight: "600",
+    color: "rgba(244,245,251,0.7)",
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  pointsWrap: {
+  pointsRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "baseline",
     gap: 3,
   },
-  pointsText: {
-    fontSize: 12,
-    fontWeight: "700",
+  pointsAmt: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#FBBF24",
   },
-  pointsLabel: {
-    fontSize: 11,
+  pointsUnit: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: "rgba(244,245,251,0.4)",
   },
   trendBadge: {
     flexDirection: "row",
@@ -333,10 +388,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 6,
+    backgroundColor: "rgba(244,63,94,0.12)",
   },
   trendText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
+  },
+  popBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  popText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "rgba(244,245,251,0.5)",
   },
 });
