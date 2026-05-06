@@ -1,49 +1,48 @@
 /**
  * Pivot — design tokens.
  *
- * Identity: a quiet, confident habits & life-design app.
- * Deep midnight indigo backdrop with an aurora gradient (mint teal → violet)
- * and a warm golden spark for streaks / wealth / achievement.
+ * Aesthetic: Cowboy Bebop — deep space western. Jazz-noir energy.
+ * Deep midnight black backdrop, amber/brass as the primary warm accent,
+ * electric cyan for health, dusty violet for mind, blood-orange spark.
  */
 
 const PALETTE = {
-  // Backgrounds
-  ink: "#0B1022",
-  inkElevated: "#121833",
-  inkSoft: "#1A2040",
+  // Backgrounds — deep space
+  ink: "#040810",
+  inkElevated: "#0A0E1C",
+  inkSoft: "#0F1628",
 
   // Surfaces / borders
   surface: "rgba(255,255,255,0.04)",
   surfaceStrong: "rgba(255,255,255,0.08)",
   border: "rgba(255,255,255,0.08)",
-  borderStrong: "rgba(255,255,255,0.14)",
+  borderStrong: "rgba(255,255,255,0.16)",
 
   // Text
   text: "#F4F5FB",
-  textMuted: "rgba(244,245,251,0.62)",
-  textFaint: "rgba(244,245,251,0.42)",
+  textMuted: "rgba(244,245,251,0.58)",
+  textFaint: "rgba(244,245,251,0.35)",
 
-  // Brand accents
-  teal: "#22D3A6",
-  violet: "#885CF6",
-  gold: "#FACC15",
-  rose: "#FB7185",
+  // Brand accents — Cowboy Bebop palette
+  amber: "#F59E0B",   // primary warm brass — wealth / CTA
+  teal: "#06B6D4",    // electric cyan — health
+  violet: "#885CF6",  // dusty violet — mind
+  gold: "#FBBF24",    // bright gold — streak / achievement
+  rose: "#F43F5E",    // blood rose — danger / energy
+  orange: "#F97316",  // blood orange — secondary heat
 
   // Glows (rgba)
-  tealGlow: "rgba(34,211,166,0.45)",
-  violetGlow: "rgba(136,92,246,0.45)",
-  goldGlow: "rgba(250,204,21,0.45)",
+  amberGlow: "rgba(245,158,11,0.45)",
+  tealGlow: "rgba(6,182,212,0.40)",
+  violetGlow: "rgba(136,92,246,0.40)",
+  goldGlow: "rgba(251,191,36,0.45)",
 
   // States
-  destructive: "#FB7185",
+  destructive: "#F43F5E",
 };
 
 const colors = {
   light: {
-    // Legacy aliases
-    text: PALETTE.text,
-    tint: PALETTE.teal,
-
     // Core surfaces
     background: PALETTE.ink,
     foreground: PALETTE.text,
@@ -52,8 +51,8 @@ const colors = {
     card: PALETTE.inkElevated,
     cardForeground: PALETTE.text,
 
-    // Primary action color
-    primary: PALETTE.teal,
+    // Primary action — amber brass (tab active, CTAs)
+    primary: PALETTE.amber,
     primaryForeground: PALETTE.ink,
 
     // Secondary
@@ -76,7 +75,7 @@ const colors = {
     border: PALETTE.border,
     input: PALETTE.borderStrong,
 
-    // Brand-specific (custom)
+    // Brand-specific
     ink: PALETTE.ink,
     inkElevated: PALETTE.inkElevated,
     inkSoft: PALETTE.inkSoft,
@@ -85,23 +84,32 @@ const colors = {
     borderStrong: PALETTE.borderStrong,
     textMuted: PALETTE.textMuted,
     textFaint: PALETTE.textFaint,
+
+    // Category accents
     teal: PALETTE.teal,
     violet: PALETTE.violet,
     gold: PALETTE.gold,
+    amber: PALETTE.amber,
     rose: PALETTE.rose,
+    orange: PALETTE.orange,
+
+    // Legacy alias used by older components
+    text: PALETTE.text,
+    tint: PALETTE.amber,
+
+    // Glows
     tealGlow: PALETTE.tealGlow,
     violetGlow: PALETTE.violetGlow,
     goldGlow: PALETTE.goldGlow,
+    amberGlow: PALETTE.amberGlow,
   },
 
   dark: {
-    text: PALETTE.text,
-    tint: PALETTE.teal,
     background: PALETTE.ink,
     foreground: PALETTE.text,
     card: PALETTE.inkElevated,
     cardForeground: PALETTE.text,
-    primary: PALETTE.teal,
+    primary: PALETTE.amber,
     primaryForeground: PALETTE.ink,
     secondary: PALETTE.surfaceStrong,
     secondaryForeground: PALETTE.text,
@@ -124,13 +132,17 @@ const colors = {
     teal: PALETTE.teal,
     violet: PALETTE.violet,
     gold: PALETTE.gold,
+    amber: PALETTE.amber,
     rose: PALETTE.rose,
+    orange: PALETTE.orange,
+    text: PALETTE.text,
+    tint: PALETTE.amber,
     tealGlow: PALETTE.tealGlow,
     violetGlow: PALETTE.violetGlow,
     goldGlow: PALETTE.goldGlow,
+    amberGlow: PALETTE.amberGlow,
   },
 
-  // Cards, buttons, inputs default radius
   radius: 18,
 };
 

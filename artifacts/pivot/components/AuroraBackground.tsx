@@ -10,6 +10,10 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 
+/**
+ * Cowboy Bebop ambient background glow — warm amber/orange jazz-space atmosphere.
+ * Replaces the old teal/violet aurora with deep brass warmth.
+ */
 export function AuroraBackground() {
   const posX = useSharedValue(0);
   const posY = useSharedValue(0);
@@ -17,25 +21,25 @@ export function AuroraBackground() {
   useEffect(() => {
     posX.value = withRepeat(
       withSequence(
-        withTiming(10, { duration: 5000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(-10, { duration: 5000, easing: Easing.inOut(Easing.ease) })
+        withTiming(12, { duration: 6000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-12, { duration: 6000, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
-      true
+      true,
     );
     posY.value = withRepeat(
       withSequence(
-        withTiming(10, { duration: 6000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(-10, { duration: 6000, easing: Easing.inOut(Easing.ease) })
+        withTiming(10, { duration: 7000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-10, { duration: 7000, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
-      true
+      true,
     );
   }, []);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: posX.value }, { translateY: posY.value }],
-    opacity: 0.6,
+    opacity: 0.7,
   }));
 
   return (
@@ -44,20 +48,20 @@ export function AuroraBackground() {
         <Svg height="100%" width="100%">
           <Defs>
             <RadialGradient
-              id="aurora"
+              id="bebopGlow"
               cx="50%"
-              cy="20%"
-              rx="60%"
-              ry="40%"
+              cy="25%"
+              rx="65%"
+              ry="45%"
               fx="50%"
-              fy="20%"
+              fy="25%"
             >
-              <Stop offset="0%" stopColor="#22D3A6" stopOpacity="0.4" />
-              <Stop offset="50%" stopColor="#885CF6" stopOpacity="0.1" />
-              <Stop offset="100%" stopColor="#0B1022" stopOpacity="0" />
+              <Stop offset="0%" stopColor="#F59E0B" stopOpacity="0.22" />
+              <Stop offset="45%" stopColor="#D97706" stopOpacity="0.08" />
+              <Stop offset="100%" stopColor="#040810" stopOpacity="0" />
             </RadialGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#aurora)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#bebopGlow)" />
         </Svg>
       </Animated.View>
     </View>
